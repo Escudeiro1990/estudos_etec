@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operação PTIC — Reta Final CEETEPS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#10141A;
+    --bg-2:#161B22;
+    --panel:#1A2029;
+    --panel-2:#20272F;
+    --border:#2B3340;
+    --border-soft:#232A34;
+    --accent:#E7A33E;
+    --accent-dim:#8A6526;
+    --accent-soft:rgba(231,163,62,0.12);
+    --alert:#D9564A;
+    --alert-soft:rgba(217,86,74,0.12);
+    --success:#4CA579;
+    --success-soft:rgba(76,165,121,0.12);
+    --text:#ECE9E2;
+    --text-dim:#8D96A3;
+    --text-faint:#5C6472;
+    --display:'Big Shoulders Display', sans-serif;
+    --body:'Inter', sans-serif;
+    --mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:
+      radial-gradient(1100px 600px at 85% -10%, rgba(231,163,62,0.06), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(76,165,121,0.05), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--body);
+    min-height:100vh;
+    line-height:1.5;
+  }
+  ::selection{ background:var(--accent); color:#10141A; }
+  a{color:inherit;}
+  button{font-family:inherit;}
+
+  /* ---------- Scanline / grid texture on header ---------- */
+  .hud-texture{
+    background-image:
+      linear-gradient(rgba(231,163,62,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(231,163,62,0.035) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    border-bottom:1px solid var(--border);
+    padding:22px clamp(16px,4vw,48px);
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:24px;
+    flex-wrap:wrap;
+    position:sticky; top:0; z-index:50;
+    background:rgba(16,20,26,0.92);
+    backdrop-filter:blur(10px);
+  }
+  .brand{display:flex; align-items:center; gap:14px;}
+  .brand-mark{
+    width:40px; height:40px; border:1.5px solid var(--accent);
+    border-radius:3px; position:relative; flex:none;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .brand-mark::before{
+    content:''; position:absolute; inset:5px; border:1px solid var(--accent-dim);
+  }
+  .brand-mark span{ font-family:var(--mono); font-size:11px; font-weight:700; color:var(--accent); }
+  .brand-text .eyebrow{
+    font-family:var(--mono); font-size:11px; letter-spacing:.18em; color:var(--text-dim); text-transform:uppercase;
+  }
+  .brand-text h1{
+    font-family:var(--display); font-weight:900; font-size:clamp(28px,4vw,40px);
+    letter-spacing:.01em; text-transform:uppercase; line-height:.95; color:var(--text);
+  }
+  .brand-text h1 em{ font-style:normal; color:var(--accent); }
+
+  .countdown{
+    display:flex; align-items:center; gap:14px;
+    font-family:var(--mono);
+  }
+  .countdown .cd-box{
+    text-align:center; border:1px solid var(--border); border-radius:4px;
+    padding:8px 14px; background:var(--panel); min-width:64px;
+  }
+  .countdown .cd-box .num{ font-size:24px; font-weight:700; color:var(--accent); line-height:1; }
+  .countdown .cd-box .lbl{ font-size:9px; letter-spacing:.12em; color:var(--text-dim); text-transform:uppercase; margin-top:4px;}
+  .countdown .cd-sep{ color:var(--text-faint); font-size:20px; }
+
+  /* ---------- Overall progress strip ---------- */
+  .progress-strip{
+    padding:14px clamp(16px,4vw,48px);
+    border-bottom:1px solid var(--border);
+    background:var(--bg-2);
+    display:flex; align-items:center; gap:16px;
+  }
+  .progress-strip .label{
+    font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.12em; color:var(--text-dim);
+    white-space:nowrap;
+  }
+  .progress-track{
+    flex:1; height:8px; background:var(--panel-2); border-radius:5px; overflow:hidden; border:1px solid var(--border-soft);
+  }
+  .progress-fill{
+    height:100%; background:linear-gradient(90deg, var(--accent-dim), var(--accent));
+    width:0%; transition:width .5s ease; border-radius:5px;
+  }
+  .progress-strip .pct{ font-family:var(--mono); font-weight:700; color:var(--accent); font-size:13px; min-width:42px; text-align:right;}
+
+  /* ---------- Tabs ---------- */
+  .tabbar{
+    display:flex; gap:4px; padding:0 clamp(16px,4vw,48px); border-bottom:1px solid var(--border);
+    overflow-x:auto; background:var(--bg);
+  }
+  .tab-btn{
+    background:none; border:none; color:var(--text-dim); font-family:var(--mono);
+    font-size:12px; letter-spacing:.08em; text-transform:uppercase; padding:14px 16px;
+    cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; transition:.15s;
+  }
+  .tab-btn:hover{ color:var(--text); }
+  .tab-btn.active{ color:var(--accent); border-bottom-color:var(--accent); }
+
+  /* ---------- Layout ---------- */
+  .layout{
+    display:grid; grid-template-columns:280px 1fr; gap:0;
+    max-width:1320px; margin:0 auto;
+  }
+  @media (max-width:880px){ .layout{ grid-template-columns:1fr; } }
+
+  /* ---------- Rail (day list) ---------- */
+  .rail{
+    border-right:1px solid var(--border);
+    padding:20px 14px;
+    display:flex; flex-direction:column; gap:2px;
+    position:sticky; top:130px; align-self:start; max-height:calc(100vh - 150px); overflow-y:auto;
+  }
+  @media (max-width:880px){ .rail{ position:static; flex-direction:row; overflow-x:auto; max-height:none; border-right:none; border-bottom:1px solid var(--border); } }
+
+  .rail-line{
+    position:relative; padding-left:20px;
+  }
+  .rail-line::before{
+    content:''; position:absolute; left:6px; top:22px; bottom:22px; width:1px; background:var(--border);
+  }
+  .day-node{
+    display:flex; align-items:center; gap:12px; padding:10px 8px; border-radius:6px; cursor:pointer;
+    position:relative; border:1px solid transparent; transition:.15s;
+  }
+  .day-node:hover{ background:var(--panel); }
+  .day-node.active{ background:var(--accent-soft); border-color:var(--accent-dim); }
+  .day-node .dot{
+    position:absolute; left:-19px; width:9px; height:9px; border-radius:50%; background:var(--border);
+    border:2px solid var(--bg); box-shadow:0 0 0 1px var(--border);
+  }
+  .day-node.done .dot{ background:var(--success); box-shadow:0 0 0 1px var(--success);}
+  .day-node.active .dot{ background:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);}
+  .day-node .meta{ flex:1; min-width:0; }
+  .day-node .date{ font-family:var(--mono); font-size:11px; color:var(--text-dim); }
+  .day-node.active .date{ color:var(--accent); }
+  .day-node .ttl{ font-size:12.5px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .day-node .pctring{
+    font-family:var(--mono); font-size:10px; color:var(--text-dim); flex:none;
+    width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--border); background:var(--panel-2);
+  }
+  .day-node.done .pctring{ color:var(--success); border-color:var(--success); }
+
+  /* ---------- Main content ---------- */
+  main{ padding:28px clamp(16px,4vw,40px) 80px; min-width:0; }
+  .day-header{ margin-bottom:22px; }
+  .day-header .tag{
+    font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent);
+    display:flex; align-items:center; gap:8px; margin-bottom:6px;
+  }
+  .day-header .tag .line{ width:24px; height:1px; background:var(--accent-dim); }
+  .day-header h2{
+    font-family:var(--display); font-weight:900; text-transform:uppercase; font-size:clamp(26px,3.4vw,38px);
+    letter-spacing:.01em; line-height:1;
+  }
+  .day-progress-row{ display:flex; align-items:center; gap:12px; margin-top:14px; }
+  .day-progress-row .progress-track{ height:6px; }
+
+  .section-block{
+    background:var(--panel); border:1px solid var(--border); border-radius:8px; margin-bottom:16px; overflow:hidden;
+  }
+  .section-block .sb-head{
+    padding:12px 18px; border-bottom:1px solid var(--border-soft); background:var(--panel-2);
+    display:flex; align-items:center; gap:10px;
+  }
+  .section-block .sb-head .ico{ color:var(--accent); font-family:var(--mono); font-size:13px; }
+  .section-block .sb-head h3{
+    font-size:13px; text-transform:uppercase; letter-spacing:.08em; font-weight:700; color:var(--text);
+  }
+  .group{ padding:14px 18px; border-bottom:1px solid var(--border-soft); }
+  .group:last-child{ border-bottom:none; }
+  .group h4{
+    font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--text-dim);
+    margin-bottom:10px;
+  }
+  .chk-grid{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chk{
+    display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none;
+    padding:6px 10px; border-radius:5px; border:1px solid var(--border-soft); background:var(--bg-2);
+    font-size:13px; transition:.12s;
+  }
+  .chk:hover{ border-color:var(--accent-dim); }
+  .chk input{ display:none; }
+  .chk .box{
+    width:14px; height:14px; border-radius:3px; border:1.5px solid var(--text-faint); flex:none;
+    display:flex; align-items:center; justify-content:center; transition:.12s;
+  }
+  .chk input:checked ~ .box{ background:var(--success); border-color:var(--success); }
+  .chk input:checked ~ .box::after{ content:'✓'; font-size:10px; color:#10141A; font-weight:700; }
+  .chk input:checked ~ .txt{ color:var(--text-faint); text-decoration:line-through; }
+  .chk .txt{ transition:.12s; }
+
+  /* ---------- Accordion item rows (with expandable content) ---------- */
+  .item-list{ display:flex; flex-direction:column; gap:6px; }
+  .item-row{
+    background:var(--bg-2); border:1px solid var(--border-soft); border-radius:6px;
+    padding:9px 12px; transition:.12s;
+  }
+  .item-row:hover{ border-color:var(--accent-dim); }
+  .item-row-head{ display:flex; align-items:center; gap:10px; }
+  .item-row .chk-inline{ display:flex; align-items:center; cursor:pointer; flex:none; }
+  .item-row .chk-inline input{ display:none; }
+  .item-row .chk-inline .box{
+    width:14px; height:14px; border-radius:3px; border:1.5px solid var(--text-faint);
+    display:flex; align-items:center; justify-content:center; transition:.12s;
+  }
+  .item-row .chk-inline input:checked ~ .box{ background:var(--success); border-color:var(--success); }
+  .item-row .chk-inline input:checked ~ .box::after{ content:'✓'; font-size:10px; color:#10141A; font-weight:700; }
+  .item-row .lbl{ font-size:13.5px; font-weight:500; flex:1; cursor:default; }
+  .item-row.checked .lbl{ color:var(--text-faint); text-decoration:line-through; }
+  .item-row .expand-btn{
+    background:none; border:1px solid var(--border); color:var(--accent); font-family:var(--mono);
+    font-size:11px; padding:3px 9px; border-radius:4px; cursor:pointer; flex:none; transition:.12s;
+  }
+  .item-row .expand-btn:hover{ background:var(--accent-soft); }
+  .item-row .expand-btn .chevron{ display:inline-block; transition:transform .15s; margin-left:4px; }
+  .item-row.open .expand-btn .chevron{ transform:rotate(180deg); }
+  .item-row .detail{
+    display:none; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);
+    font-size:13px; line-height:1.7; color:var(--text-dim); white-space:pre-line;
+  }
+  .item-row.open .detail{ display:block; }
+  .item-row .detail b{ color:var(--text); }
+
+  .quest-item{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:var(--accent-soft); border:1px solid var(--accent-dim); border-radius:6px;
+    padding:12px 16px; margin-top:4px; margin-bottom:4px;
+  }
+  .quest-item .txt{ font-family:var(--mono); font-size:13px; color:var(--accent); font-weight:600; }
+  .quest-item .chk .box{ border-color:var(--accent); }
+
+  .note-box{
+    border:1px solid var(--alert); background:var(--alert-soft); border-radius:8px;
+    padding:16px 18px; margin-top:6px; font-size:13.5px; color:var(--text);
+  }
+  .note-box b{ color:var(--alert); }
+
+  /* ---------- Priority tab ---------- */
+  .priority-list{ display:flex; flex-direction:column; gap:8px; max-width:720px; }
+  .priority-item{
+    display:flex; align-items:center; gap:16px; background:var(--panel); border:1px solid var(--border);
+    border-radius:8px; padding:12px 16px;
+  }
+  .priority-item .rank{
+    font-family:var(--display); font-weight:900; font-size:20px; color:var(--accent); width:34px; flex:none; text-align:center;
+  }
+  .priority-item.top .rank{ color:var(--alert); }
+  .priority-item .name{ font-weight:600; font-size:14.5px; }
+  .priority-item .bar{ flex:1; height:4px; background:var(--panel-2); border-radius:3px; overflow:hidden; margin-left:auto; max-width:120px; }
+  .priority-item .bar span{ display:block; height:100%; background:var(--accent); }
+
+  /* ---------- Pegadinhas tab ---------- */
+  .trap-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:12px; }
+  .trap-card{
+    background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:16px;
+    border-left:3px solid var(--alert);
+  }
+  .trap-card .wrong{ font-family:var(--mono); font-size:13px; color:var(--text-dim); text-decoration:line-through; }
+  .trap-card .arrow{ color:var(--alert); font-size:12px; margin:4px 0; }
+  .trap-card .right{ font-family:var(--mono); font-size:15px; color:var(--accent); font-weight:700; }
+
+  /* ---------- Footer ---------- */
+  footer{ text-align:center; padding:30px; font-family:var(--mono); font-size:11px; color:var(--text-faint); border-top:1px solid var(--border); }
+
+  .section-title-page{ margin-bottom:22px; }
+  .section-title-page .tag{ font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
+  .section-title-page h2{ font-family:var(--display); font-weight:900; text-transform:uppercase; font-size:clamp(26px,3.4vw,38px); }
+  .section-title-page p{ color:var(--text-dim); font-size:13.5px; margin-top:8px; max-width:640px; }
+
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<header class="hud-texture">
+  <div class="brand">
+    <div class="brand-mark"><span>PT</span></div>
+    <div class="brand-text">
+      <div class="eyebrow">CEETEPS · Concurso PTIC</div>
+      <h1>Operação <em>PTIC</em></h1>
+    </div>
+  </div>
+  <div class="countdown" id="countdown">
+    <div class="cd-box"><div class="num" id="cd-days">–</div><div class="lbl">dias</div></div>
+    <div class="cd-sep">:</div>
+    <div class="cd-box"><div class="num" id="cd-hours">–</div><div class="lbl">horas</div></div>
+    <div class="cd-sep">:</div>
+    <div class="cd-box"><div class="num" id="cd-min">–</div><div class="lbl">min</div></div>
+  </div>
+</header>
+
+<div class="progress-strip">
+  <span class="label">Progresso geral</span>
+  <div class="progress-track"><div class="progress-fill" id="global-fill"></div></div>
+  <span class="pct" id="global-pct">0%</span>
+</div>
+
+<nav class="tabbar">
+  <button class="tab-btn active" data-tab="cronograma">Cronograma</button>
+  <button class="tab-btn" data-tab="prioridades">Prioridades</button>
+  <button class="tab-btn" data-tab="pegadinhas">Pegadinhas da banca</button>
+</nav>
+
+<div id="view-cronograma" class="layout">
+  <aside class="rail">
+    <div class="rail-line" id="rail-container"></div>
+  </aside>
+  <main id="day-content"></main>
+</div>
+
+<div id="view-prioridades" class="hidden" style="max-width:1320px; margin:0 auto; padding:32px clamp(16px,4vw,40px) 80px;">
+  <div class="section-title-page">
+    <div class="tag">Ordem de ataque</div>
+    <h2>Assuntos por prioridade</h2>
+    <p>Ranking baseado no que mais cai na prova do CEETEPS para PTIC. Comece revisando do topo para baixo quando o tempo apertar.</p>
+  </div>
+  <div class="priority-list" id="priority-list"></div>
+</div>
+
+<div id="view-pegadinhas" class="hidden" style="max-width:1320px; margin:0 auto; padding:32px clamp(16px,4vw,40px) 80px;">
+  <div class="section-title-page">
+    <div class="tag">Cuidado aqui</div>
+    <h2>Pegadinhas da banca</h2>
+    <p>A banca gosta de trocar a guia certa por uma parecida. Decore o local correto de cada comando.</p>
+  </div>
+  <div class="trap-grid" id="trap-grid"></div>
+</div>
+
+<footer>OPERAÇÃO PTIC · RETA FINAL · PROVA EM 12/07 · MARCAÇÕES SALVAS APENAS NESTA SESSÃO</footer>
+
+<script>
+/* ============ DATA ============ */
+const DAYS = [
+  { date:"03/07", title:"Deliberação 23 + Word", groups:[
+    { block:"Legislação", heading:"Deliberação CEETEPS nº 23/2015 — Estudar", items:["Art. 1","Art. 2","Art. 3","Art. 13","Art. 16"] },
+    { block:"Legislação", heading:"Decorar", items:["Etapas da atribuição","Classificação","Pontuação","Desempate","Carga horária","Quadro geral de aulas"] },
+    { block:"Word", heading:"Guia Arquivo", items:["Novo","Abrir","Salvar","Salvar Como","Imprimir","Exportar","Opções"] },
+    { block:"Word", heading:"Página Inicial", items:["Copiar","Colar","Fonte","Parágrafo","Estilos"] },
+    { block:"Word", heading:"Inserir", items:["Quebra de Página","Número da Página","Cabeçalho","Rodapé","Tabela","Imagem","WordArt","Símbolo"] },
+    { block:"Word", heading:"Design", items:["Temas","Marca d'água","Cor da página"] },
+    { block:"Word", heading:"Layout", items:["Margens","Orientação","Colunas","Quebras","Tamanho"] },
+    { block:"Word", heading:"Referências", items:["Sumário","Nota de Rodapé","Citações","Bibliografia"] },
+    { block:"Word", heading:"Correspondências", items:["Mala Direta","Selecionar Destinatários","Inserir Campo de Mesclagem","Finalizar e Mesclar"] },
+    { block:"Word", heading:"Revisão", items:["Ortografia","Comentários","Controlar Alterações"] },
+    { block:"Word", heading:"Exibir", items:["Régua","Painel de Navegação","Zoom"] },
+    { block:"Word", heading:"Atalhos", items:["Ctrl+C","Ctrl+V","Ctrl+X","Ctrl+Z","Ctrl+Y","Ctrl+B","Ctrl+I","Ctrl+U","Ctrl+L","Ctrl+E","Ctrl+R","Ctrl+J","Ctrl+Enter","Shift+Enter","Ctrl+Shift+= (Sobrescrito)","Ctrl+= (Subscrito)","Ctrl+F","Ctrl+H","Ctrl+K","F7","F12"] },
+  ], questoes:40 },
+
+  { date:"04/07", title:"Deliberação 11 + Excel", groups:[
+    { block:"Legislação", heading:"Deliberação 11", items:["Art. 1","Deveres","Proibições","Penalidades"] },
+    { block:"Excel", heading:"Guias", items:["Arquivo","Página Inicial","Inserir","Layout da Página","Fórmulas","Dados","Revisão","Exibir"] },
+    { block:"Excel", heading:"Funções", items:["SE","SOMA","MÉDIA","MÁXIMO","MÍNIMO","PROCV","PROCX","SOMASE","SOMASES","CONT.SE","CONT.SES","CONT.VALORES","SEERRO"] },
+    { block:"Excel", heading:"Recursos", items:["Filtro","Classificação","Gráficos","Tabelas","Referência absoluta","Referência relativa"] },
+    { block:"Excel", heading:"Atalhos", items:["F2","F4","Alt+=","Ctrl+1","Ctrl+T","Ctrl+Shift+L","Ctrl+;","Ctrl+Home","Ctrl+End"] },
+  ], questoes:50 },
+
+  { date:"05/07", title:"Regimento + PowerPoint", groups:[
+    { block:"Legislação", heading:"Regimento", items:["Art. 8","Art. 24","Art. 25","Art. 26","Art. 103"] },
+    { block:"PowerPoint", heading:"Guias", items:["Página Inicial","Inserir","Design","Transições","Animações","Apresentação de Slides","Revisão","Exibir"] },
+    { block:"PowerPoint", heading:"Estudar", items:["Transições","Animações","Número do Slide","Cabeçalho e Rodapé","Layout","Slide Mestre","Temas"] },
+    { block:"PowerPoint", heading:"Saber onde fica", items:["Transição → Guia Transições","Animação → Guia Animações","Número do Slide → Inserir","Cabeçalho/Rodapé → Inserir","Slide Mestre → Exibir"] },
+    { block:"PowerPoint", heading:"Atalhos", items:["F5","Shift+F5","Ctrl+M","Ctrl+D","Ctrl+G","Ctrl+Shift+G"] },
+  ], questoes:40 },
+
+  { date:"06/07", title:"Lei 10.177 + Windows", groups:[
+    { block:"Legislação", heading:"Lei 10.177", items:["Princípios","Prazos","Recursos","Competência","Intimação","Motivação"] },
+    { block:"Windows", heading:"Conceitos", items:["Explorador de Arquivos","Área de Trabalho","Lixeira","Painel de Controle","Configurações","Pastas","Arquivos","Extensões"] },
+    { block:"Windows", heading:"Atalhos", items:["Windows+E","Windows+D","Windows+L","Windows+R","Windows+I","Windows+S","Windows+Tab","Alt+Tab","Alt+F4","Ctrl+Shift+Esc","Ctrl+Alt+Del","F2","F5","Shift+Delete"] },
+  ], questoes:40 },
+
+  { date:"07/07", title:"LAI + Internet", groups:[
+    { block:"Legislação", heading:"LAI — Artigos", items:["Art. 3","Art. 4","Art. 7","Art. 8","Art. 10","Art. 11","Art. 21"] },
+    { block:"Legislação", heading:"LAI — Princípios", items:["Publicidade","Sigilo","Primariedade","Autenticidade","Integridade","Disponibilidade","Prazos"] },
+    { block:"Internet", heading:"Conceitos", items:["DNS","NAT","LAN","WAN","VPN","HTTP","HTTPS","FTP","Computação em Nuvem"] },
+  ], questoes:40 },
+
+  { date:"08/07", title:"LDB + Sistemas Operacionais", groups:[
+    { block:"Legislação", heading:"LDB", items:["Art. 24","Art. 25","Art. 26","Art. 39","Art. 40","Art. 41","Art. 42"] },
+    { block:"Legislação", heading:"Educação Profissional", items:["Integrada","Concomitante","Subsequente"] },
+    { block:"Informática", heading:"Sistemas Operacionais", items:["Windows","Linux","Ubuntu","Red Hat","Debian","Android","macOS","ChromeOS"] },
+  ], questoes:40 },
+
+  { date:"09/07", title:"Processo de Diretor + Segurança", groups:[
+    { block:"Legislação", heading:"Processo de Diretor", items:["Etapas","Análise Curricular","Prova Escrita","Consulta à Comunidade"] },
+    { block:"Informática", heading:"Segurança", items:["Backup","Malware","Antivírus","Firewall","Phishing","Ransomware","Autenticação","LGPD"] },
+  ], questoes:40 },
+
+  { date:"10/07", title:"Pensamento Computacional", groups:[
+    { block:"Informática", heading:"Estudar", items:["Decomposição","Abstração","Reconhecimento de Padrões","Algoritmos","Fluxogramas","IA Generativa","Ética","Fake News"] },
+  ], special:"Resolver um simulado completo." },
+
+  { date:"11/07", title:"Caderno de Guerra (revisão geral)", groups:[
+    { block:"Revisão", heading:"Revisar apenas — nada de conteúdo novo", items:["Deliberação 23","Deliberação 11","Regimento","Lei 10.177","LAI","Processo de Diretor","Word","Excel","PowerPoint","Windows","Internet","Atalhos"] },
+  ], note:"Nada de conteúdo novo hoje. Só revisão. Dormir cedo." },
+
+  { date:"12/07", title:"Dia da Prova", groups:[
+    { block:"Revisão relâmpago", heading:"40 minutos antes da prova", items:["Deliberação 23","Deliberação 11","Regimento","LAI","Lei 10.177","Mala Direta","Número da Página","Número do Slide","Transições","Animações","Quebra de Página","Ctrl+Enter","Shift+Enter","SE","PROCV","PROCX","Windows+E","Ctrl+E","DNS","NAT","Red Hat","Pensamento Computacional"] },
+  ], note:"Chegue com antecedência, leve documento e caneta reserva. Boa prova." },
+];
+
+const PRIORITIES = [
+  "Deliberação 23","Deliberação 11","Regimento Comum","Lei 10.177","LAI",
+  "Word (guias e comandos)","Excel (funções)","PowerPoint (Transições, Animações e Número do Slide)",
+  "Windows","Atalhos","LDB","Processo de Diretor","Internet","Linux (Red Hat)","Pensamento Computacional"
+];
+
+const TRAPS = [
+  ["Mala Direta","Guia Correspondências"],
+  ["Quebra de Página","Inserir (atalho: Ctrl+Enter)"],
+  ["Quebra de Linha","Shift+Enter"],
+  ["Número da Página (Word)","Inserir"],
+  ["Número do Slide (PowerPoint)","Inserir"],
+  ["Transições","Guia Transições"],
+  ["Animações","Guia Animações"],
+  ["Slide Mestre","Exibir"],
+  ["Sumário","Referências"],
+  ["Margens","Layout"],
+  ["Ortografia","Revisão"],
+  ["Classificar e Filtrar (Excel)","Dados"],
+  ["Funções (Excel)","Fórmulas"],
+];
+
+/* ============ CONTENT (study material) ============ */
+/* Structure: CONTENTS[dayIndex][groupHeading][itemLabel] = "explanatory text" */
+const CONTENTS = {
+  0: {
+    "Deliberação CEETEPS nº 23/2015 — Estudar": {
+      "Art. 1": "Art. 1º - A fixação de carga horária para os docentes das Escolas Técnicas Estaduais, para cada ano ou semestre letivo, como garantia e obrigação de cumprimento desta, decorre:\nI. do ato de admissão do docente, segundo a previsão do edital do concurso público respectivo;\nII. do procedimento de atribuição das aulas, observadas as disposições desta Deliberação, realizado com obediência aos princípios da legalidade, impessoalidade, moralidade, publicidade, razoabilidade, finalidade, interesse público, motivação dos atos administrativos e garantia dos direitos trabalhistas.\nParágrafo único - A fixação da carga horária poderá sofrer as alterações indicadas no § 5º do artigo 9º desta Deliberação.\n\n📌 Pra guardar: a carga horária nasce de dois atos — a admissão (concurso) e a atribuição de aulas. E a atribuição segue os princípios da administração pública (LIMPE + razoabilidade, finalidade, interesse público, motivação e direitos trabalhistas).",
+      "Art. 2": "Art. 2º - O procedimento de atribuição é composto das seguintes etapas:\nI. classificação docente;\nII. quadro geral de aulas;\nIII. ato de atribuição de aulas.\n\n📌 Pra guardar: são 3 etapas, nessa ordem — primeiro classifica, depois monta o quadro geral, só depois atribui as aulas.",
+      "Art. 3": "Art. 3º - A classificação docente objetiva fixar a posição dos docentes em relação aos demais na Escola Técnica, escalonando-os em uma pontuação numérica decrescente, obtida por meio de aferição norteada por critérios objetivos e uniformes para todas as Escolas Técnicas.\n§ 1º - A pontuação docente será aferida por uma comissão de pontuação, levando-se em consideração os conhecimentos adquiridos, a produção acadêmica, técnica e artística, a experiência profissional junto ao CEETEPS e os aspectos de assiduidade, pontualidade e eficiência no cumprimento de deveres.\n§ 2º - A classificação deverá ser elaborada por curso para o Ensino Técnico, e por componente curricular para a Base Nacional Comum e para Parte Diversificada do Ensino Médio e Ensino Técnico Integrado ao Médio.\n§ 3º - A elaboração resultará em listas de classificação distintas, contemplando docentes licenciados e graduados e os contratados por prazo indeterminado e determinado.\n\n📌 Pra guardar: quem pontua é a Comissão de Pontuação. Critérios: conhecimentos, produção acadêmica/técnica/artística, experiência no CEETEPS, assiduidade/pontualidade/eficiência.",
+      "Art. 13": "Art. 13 - O ato de atribuição de aulas será realizado, inicialmente, aos docentes inscritos e classificados na Escola Técnica, para manutenção e, posteriormente, para ampliação de carga horária, devendo-se observar a ordem de providências a seguir elencadas:\nI. a classificação do docente na Unidade de Ensino;\nII. a prioridade dos contratados por prazo indeterminado sobre os contratados por prazo determinado;\nIII. a docentes contratados por prazo indeterminado, licenciados e graduados da própria U.E.;\nIV. a docentes contratados por prazo indeterminado, licenciados e graduados que solicitaram ampliação de carga horária na própria U.E.;\nV. a docentes de outras U.Es., contratados por prazo indeterminado, licenciados e graduados que solicitaram ampliação de carga horária;\nVI. nos componentes curriculares objeto do Concurso Público em que o docente participou e tem aulas atribuídas;\nVII. preferencialmente, nos componentes curriculares em que o docente vinha lecionando no ano/semestre anterior;\nVIII. nos componentes curriculares para os quais o docente é habilitado, desde que classificado e pontuado no ano anterior;\nIX. em outros componentes curriculares, caso tenham ocorrido alterações nas matrizes curriculares;\nX. a docentes licenciados e graduados, contratados por prazo determinado, da própria U.E., por meio de Processo Seletivo.\nParágrafo único - O docente que se sentir prejudicado com sua atribuição poderá apresentar pedido revisional, justificando seu inconformismo, dirigido ao Diretor da Escola Técnica, no prazo de 03 (três) dias úteis, a contar do ato de atribuição.\n\n📌 Pra guardar: primeiro manutenção, depois ampliação. Prazo do pedido revisional contra a atribuição = 3 dias úteis, dirigido ao Diretor da Escola Técnica.",
+      "Art. 16": "Art. 16 - O Diretor de Escola Técnica, auxiliado pelo Coordenador de Curso e pelo Professor Coordenador de Projetos Responsável pela Coordenação Pedagógica, deverá definir o horário das aulas, atendidas às necessidades pedagógicas e administrativas da Escola Técnica, bem como o direito dos alunos, observando, no que couber, a aulas e os componentes curriculares atribuídos.\n\n📌 Pra guardar: quem define o HORÁRIO das aulas é o Diretor, com ajuda do Coordenador de Curso e do PCP (Coordenação Pedagógica). Pegadinha comum: a atribuição das aulas e a definição do horário são atos distintos (arts. 9º e 16)."
+    },
+    "Decorar": {
+      "Etapas da atribuição": "As 3 etapas do art. 2º, na ordem certa:\n1. Classificação docente\n2. Quadro geral de aulas\n3. Ato de atribuição de aulas\n\nA banca adora inverter a ordem ou trocar uma etapa por outro termo parecido — decore a sequência exata.",
+      "Classificação": "Definida no art. 3º: escalona os docentes numa pontuação numérica decrescente, com critérios objetivos e uniformes para todas as Escolas Técnicas. É elaborada por curso (Ensino Técnico) ou por componente curricular (Base Nacional Comum / Parte Diversificada do Médio e do ETIM).",
+      "Pontuação": "Quem afere é a Comissão de Pontuação Docente (presidida pelo Diretor de Serviço da Área Administrativa). Critérios do art. 3º §1º: conhecimentos adquiridos, produção acadêmica/técnica/artística, experiência no CEETEPS, assiduidade, pontualidade e eficiência no cumprimento de deveres.",
+      "Desempate": "A Deliberação 23 não traz os critérios de desempate no corpo principal — eles vêm da Portaria Cetec que regulamenta a pontuação (ex.: Portaria Cetec 1.263/2017, art. 3º), na seguinte ordem:\n1º Maior pontuação em Assiduidade/Pontualidade\n2º Maior pontuação em Titulação/Atualização\n3º Maior tempo de efetivo exercício na Escola Técnica\n4º Maior número de filhos\n5º Maior idade\n6º Casado",
+      "Carga horária": "Fixada, segundo o art. 1º, a partir de dois atos: (1) admissão do docente via concurso e (2) atribuição de aulas. O art. 10 detalha os conceitos de ampliação, manutenção, redução involuntária e redução voluntária de carga horária — não confunda: redução voluntária NÃO dá direito a recompor depois; a involuntária, sim (em até 1 ano).",
+      "Quadro geral de aulas": "Art. 4º: elaborado pelo Diretor de Escola Técnica, reúne as aulas livres e as aulas em substituição previstas nos cursos. É divulgado antes da atribuição — semestral para o Ensino Técnico, anual para o Ensino Médio e o ETIM."
+    },
+    "Guia Arquivo": {
+      "Novo": "Cria um documento em branco ou a partir de um modelo (template) disponível.",
+      "Abrir": "Abre um arquivo já existente, seja do computador, de um local recente ou do OneDrive.",
+      "Salvar": "Grava as alterações no mesmo arquivo, local e formato atuais (atalho de teclado: Ctrl+B, na configuração padrão do Office).",
+      "Salvar Como": "Salva uma cópia do documento com novo nome, local ou formato — usado na 1ª vez que se salva um arquivo novo (atalho: F12).",
+      "Imprimir": "Abre a tela de configuração e visualização antes de enviar o documento para a impressora.",
+      "Exportar": "Converte e salva o documento em outro formato, como PDF ou XPS.",
+      "Opções": "Abre as configurações gerais do Word: revisão de texto, exibição, salvamento automático, personalização da faixa de opções etc."
+    },
+    "Página Inicial": {
+      "Copiar": "Duplica o conteúdo selecionado para a área de transferência, sem removê-lo do lugar original (Ctrl+C).",
+      "Colar": "Insere o conteúdo da área de transferência no ponto do cursor (Ctrl+V).",
+      "Fonte": "Grupo de comandos de formatação de caractere: tipo de letra, tamanho, negrito, itálico, sublinhado, cor do texto, realce.",
+      "Parágrafo": "Grupo de comandos de formatação de parágrafo: alinhamento, espaçamento, recuo, marcadores e numeração.",
+      "Estilos": "Conjuntos prontos de formatação (Título 1, Título 2, Normal, Citação etc.) aplicados de uma vez ao texto selecionado."
+    },
+    "Inserir": {
+      "Quebra de Página": "Força o conteúdo seguinte a começar em uma nova página (atalho: Ctrl+Enter). Está na guia Inserir, não em Layout — pegadinha clássica.",
+      "Número da Página": "Insere numeração automática de páginas no cabeçalho, rodapé ou nas margens.",
+      "Cabeçalho": "Área de texto repetida no topo de todas as páginas do documento.",
+      "Rodapé": "Área de texto repetida na parte inferior de todas as páginas do documento.",
+      "Tabela": "Insere uma grade de linhas e colunas para organizar dados.",
+      "Imagem": "Insere uma figura a partir do computador ou de fontes online.",
+      "WordArt": "Insere texto com efeitos decorativos de formatação (contorno, sombra, cor de preenchimento).",
+      "Símbolo": "Insere caracteres especiais que não estão disponíveis diretamente no teclado."
+    },
+    "Design": {
+      "Temas": "Conjunto de cores, fontes e efeitos aplicado de uma vez a todo o documento.",
+      "Marca d'água": "Texto ou imagem translúcida exibida atrás do conteúdo de todas as páginas (ex.: \"RASCUNHO\", \"CONFIDENCIAL\").",
+      "Cor da página": "Define a cor de fundo aplicada a toda a página do documento."
+    },
+    "Layout": {
+      "Margens": "Define o espaço em branco entre o texto e a borda da folha.",
+      "Orientação": "Define se a página fica na vertical (retrato) ou na horizontal (paisagem).",
+      "Colunas": "Divide o texto da página em duas ou mais colunas, como em jornal.",
+      "Quebras": "Insere quebras de página, de seção ou de coluna para controlar o fluxo do texto.",
+      "Tamanho": "Define o tamanho do papel (A4, Carta, Ofício etc.)."
+    },
+    "Referências": {
+      "Sumário": "Gera automaticamente a lista de tópicos do documento com base nos estilos de título aplicados.",
+      "Nota de Rodapé": "Insere uma anotação numerada na parte inferior da página, referente a um trecho do texto.",
+      "Citações": "Insere referências bibliográficas no corpo do texto, vinculadas a uma lista de fontes.",
+      "Bibliografia": "Gera automaticamente a lista de referências citadas ao longo do documento."
+    },
+    "Correspondências": {
+      "Mala Direta": "Recurso que combina um documento modelo com uma lista de dados (planilha ou lista de contatos) para gerar várias cartas/etiquetas personalizadas de uma vez. Fica na guia Correspondências — não confundir com Inserir.",
+      "Selecionar Destinatários": "Define de onde vem a lista de dados usada na mala direta (nova lista, lista existente ou contatos do Outlook).",
+      "Inserir Campo de Mesclagem": "Insere no documento um campo variável (ex.: «Nome») que será substituído pelos dados de cada destinatário.",
+      "Finalizar e Mesclar": "Gera o resultado final da mala direta: documentos individuais, impressão direta ou envio por e-mail."
+    },
+    "Revisão": {
+      "Ortografia": "Verifica erros ortográficos e gramaticais no documento (atalho: F7).",
+      "Comentários": "Insere anotações à margem do texto, sem alterar o conteúdo original.",
+      "Controlar Alterações": "Registra todas as edições feitas no documento (inclusões, exclusões, formatações) para revisão posterior."
+    },
+    "Exibir": {
+      "Régua": "Mostra a régua horizontal/vertical usada para ajustar margens, recuos e tabulações.",
+      "Painel de Navegação": "Mostra um painel lateral com a estrutura de títulos e permite localizar páginas e resultados de busca.",
+      "Zoom": "Ajusta a escala de exibição do documento na tela, sem afetar a impressão."
+    },
+    "Atalhos": {
+      "Ctrl+C": "Copiar o conteúdo selecionado.",
+      "Ctrl+V": "Colar o conteúdo copiado ou recortado.",
+      "Ctrl+X": "Recortar (copiar e remover) o conteúdo selecionado.",
+      "Ctrl+Z": "Desfazer a última ação.",
+      "Ctrl+Y": "Refazer/repetir a última ação desfeita.",
+      "Ctrl+B": "Negrito. Atenção: em instalações com atalhos em português habilitados, o negrito pode aparecer como Ctrl+N — confira a configuração do seu Word antes da prova, mas Ctrl+B é o padrão atual do Office.",
+      "Ctrl+I": "Itálico.",
+      "Ctrl+U": "Sublinhado.",
+      "Ctrl+L": "Alinhar o parágrafo à esquerda.",
+      "Ctrl+E": "Centralizar o parágrafo.",
+      "Ctrl+R": "Alinhar o parágrafo à direita.",
+      "Ctrl+J": "Justificar o parágrafo.",
+      "Ctrl+Enter": "Inserir quebra de página.",
+      "Shift+Enter": "Inserir quebra de linha dentro do mesmo parágrafo (sem criar novo parágrafo).",
+      "Ctrl+Shift+= (Sobrescrito)": "Formata o texto selecionado como sobrescrito (ex.: expoente em x²).",
+      "Ctrl+= (Subscrito)": "Formata o texto selecionado como subscrito (ex.: índice em H₂O).",
+      "Ctrl+F": "Abrir a busca (Localizar) no documento.",
+      "Ctrl+H": "Abrir Localizar e Substituir.",
+      "Ctrl+K": "Inserir hyperlink.",
+      "F7": "Verificar ortografia e gramática.",
+      "F12": "Salvar Como."
+    }
+  },
+  1: {
+    "Deliberação 11": {
+      "Art. 1": "Artigo 1º - Fica aprovado o novo Regulamento Disciplinar dos Empregados Públicos do CEETEPS (REDEPS), anexo à Deliberação CEETEPS 11, de 02-02-2015.\nArtigo 2º - Esta Deliberação entra em vigor na data de sua publicação, revogando-se todas as disposições em contrário, em especial a Deliberação CEETEPS 02, de 16-06-2011.\n\n📌 Pra guardar: a Deliberação 11 em si tem só 2 artigos curtos — ela existe para aprovar o Regulamento Disciplinar (REDEPS), que é o anexo onde estão de fato os deveres, proibições e penalidades.",
+      "Deveres": "Do Anexo (REDEPS), Capítulo I, Seção I:\nArtigo 1º - São deveres do empregado público do CEETEPS, sem prejuízo de outros decorrentes da natureza da função desempenhada:\nI. comparecer à repartição no horário de trabalho, executando os serviços que lhe competirem;\nII. desempenhar com zelo e presteza as atribuições de que for incumbido;\nIII. guardar sigilo sobre quaisquer assuntos da Autarquia;\nIV. representar ao seu chefe imediato sobre as irregularidades de que tiver conhecimento e que ocorrerem na Unidade em que servir, ou às autoridades superiores, quando o chefe imediato não tomar providências tempestivas ou por elas for o responsável;\nV. cumprir as ordens superiores, exceto quando forem manifestamente ilegais, fundamentando o descumprimento e representando a quem de direito, nesta hipótese;\nVI. manifestar-se respeitosamente, oralmente ou por escrito, e tratar com urbanidade os outros servidores e o público em geral;\nVII. não preferir ou preterir quem quer que seja, no atendimento ao público, excetuadas as hipóteses legais;\nVIII. zelar pela ordem de seu assentamento individual;\nIX. manter o espírito de cooperação com os colegas de trabalho;\nX. zelar pela economia do material do Estado e do CEETEPS e pela conservação do que for confiado à sua guarda ou utilização;\nXI. apresentar-se convenientemente trajado em serviço ou com uniforme determinado, quando for o caso;\nXII. apresentar relatório de suas atividades, quando houver norma neste sentido, ou quando solicitado;\nXIII. sugerir providências tendentes à melhoria dos serviços;\nXIV. observar neutralidade política e religiosa no exercício de sua função;\nXV. zelar pelo correto cumprimento do presente Regulamento Disciplinar.\n§1º - O descumprimento pode configurar justa causa (art. 482 da CLT) ou outra sanção disciplinar.\n§2º - Servidores de ETECs/FATECs também devem observar o Regimento Unificado das FATECs ou o Regimento Comum das ETECs.\n\n📌 Pra guardar: são 15 incisos. Palavras-chave que a banca gosta de trocar: zelo e presteza (II), sigilo (III), urbanidade (VI), neutralidade política e religiosa (XIV).",
+      "Proibições": "Do Anexo (REDEPS), Capítulo I, Seção II:\nArtigo 2º - Ao empregado público do CEETEPS são proibidas condutas comissivas ou omissivas, dolosas ou culposas, que atentem contra os princípios que orientam a administração pública ou que atentem contra as normas legais e regulamentares, especialmente:\nI. retirar, sem prévia permissão, documento ou objeto da repartição;\nII. entreter-se, durante o horário de trabalho, em atividades estranhas ao serviço;\nIII. atender pessoas na repartição para assuntos particulares;\nIV. exercer comércio entre colegas de trabalho;\nV. deixar de representar sobre ato ilegal cujo cumprimento lhe tenha sido determinado;\nVI. empregar material de serviço público em serviço particular;\nVII. firmar contratos comerciais/industriais com o Estado ou o CEETEPS;\nVIII. participar da gerência de empresas que mantenham relação comercial com o Estado/CEETEPS;\nIX. praticar ato contra a integridade física ou moral de pessoa;\nX. praticar atos contra o patrimônio público ou abusar do direito de greve;\nXI. praticar sabotagem contra a Administração;\nXII. patrocinar interesse particular de terceiro perante repartição pública;\nXIII. receber proveito de fornecedor da Autarquia;\nXIV. valer-se da condição de empregado público para lograr proveito;\nXV. permitir que pessoa estranha ao quadro desempenhe tarefas do cargo;\nXVI. deixar de atender/retardar solicitações em Apurações Preliminares ou processos sancionatórios;\nXVII. formular denúncia infundada ou abusar do direito de petição;\nXVIII a XLI. um bloco extenso (típico de improbidade administrativa — espelha a Lei 8.429/92): receber vantagem econômica para favorecer terceiros, usar bens/veículos do CEETEPS para fins particulares, incorporar ao próprio patrimônio bens/verbas públicas, frustrar licitação, autorizar despesa sem lei, liberar verba sem observância das normas, entre outras condutas de corrupção/enriquecimento ilícito.\n§1º - A inobservância pode configurar justa causa (art. 482 CLT) ou outra sanção.\n§2º - Servidores de ETECs/FATECs também observam o Regimento Unificado ou o Regimento Comum.\nArtigo 3º - Sem prejuízo do exposto, também pode gerar rescisão contratual conduta enquadrada no art. 482 da CLT.\n\n📌 Pra guardar: são 41 incisos! A banca costuma cobrar os primeiros (I a XVI, do dia a dia — sigilo, comércio entre colegas, uso indevido de material) e o padrão geral dos últimos (XVII a XLI, ligados a vantagem indevida/corrupção).",
+      "Penalidades": "Do Anexo (REDEPS), Capítulo II:\nArtigo 4º - São penas disciplinares:\nI. advertência;\nII. suspensão até 30 (trinta) dias;\nIII. rescisão do contrato de trabalho.\nArtigo 5º - As penas serão aplicadas levando-se em consideração a natureza e a gravidade da infração, as circunstâncias em que praticadas, os danos que dela provierem para o serviço público, o histórico da vida funcional e a condição sociocultural do empregado.\nArtigo 6º - As penas constarão do prontuário dos empregados públicos e serão impostas por meio de decisão, precedida de devido processo legal. O ato administrativo será publicado no Órgão Oficial, indicando nome do servidor, defensor, número da OAB (se houver), número do processo, penalidade e fundamento legal.\n\n📌 Pra guardar: só existem 3 penas (advertência, suspensão até 30 dias, rescisão) — não existe multa nem rebaixamento nessa lista. Decore a ordem e o teto de 30 dias da suspensão."
+    },
+    "Guias": {
+      "Arquivo": "Reúne Novo, Abrir, Salvar, Salvar Como, Imprimir, Exportar e Opções — mesma lógica do Word.",
+      "Página Inicial": "Concentra formatação de célula (fonte, número, alinhamento), área de transferência e os comandos de Formatação Condicional, Formatar como Tabela e Estilos de Célula.",
+      "Inserir": "Guia para inserir Tabelas, Gráficos, Ilustrações (imagens, formas), Suplementos e Minigráficos (Sparklines).",
+      "Layout da Página": "Reúne Margens, Orientação, Tamanho, Área de Impressão, Quebras e opções de escala/impressão da planilha.",
+      "Fórmulas": "É aqui que ficam a Biblioteca de Funções (Inserir Função), Gerenciador de Nomes e as ferramentas de Auditoria de Fórmulas — não confundir com a guia Dados.",
+      "Dados": "Reúne Classificar, Filtro, Texto para Colunas, Remover Duplicatas, Validação de Dados e Consultas Externas.",
+      "Revisão": "Ortografia, Comentários, Controlar Alterações e Proteger Planilha/Pasta de Trabalho.",
+      "Exibir": "Modos de exibição (Normal, Layout de Página), Régua, Linhas de Grade, Congelar Painéis e Zoom."
+    },
+    "Funções": {
+      "SE": "=SE(teste_lógico; valor_se_verdadeiro; valor_se_falso) — retorna um valor se a condição for verdadeira e outro se for falsa.",
+      "SOMA": "=SOMA(intervalo) — soma todos os valores numéricos de um intervalo de células.",
+      "MÉDIA": "=MÉDIA(intervalo) — calcula a média aritmética dos valores de um intervalo.",
+      "MÁXIMO": "=MÁXIMO(intervalo) — retorna o maior valor de um intervalo.",
+      "MÍNIMO": "=MÍNIMO(intervalo) — retorna o menor valor de um intervalo.",
+      "PROCV": "=PROCV(valor_procurado; matriz_tabela; núm_índice_coluna; [procurar_intervalo]) — procura um valor na primeira COLUNA de uma tabela e retorna um valor da mesma linha, em outra coluna.",
+      "PROCX": "=PROCX(valor_procurado; matriz_procurada; matriz_retornada; ...) — versão mais moderna do PROCV/PROCH: procura em qualquer coluna (não só na primeira) e pode retornar valores à esquerda ou à direita.",
+      "SOMASE": "=SOMASE(intervalo; critério; [intervalo_soma]) — soma apenas os valores que atendem a UM critério.",
+      "SOMASES": "=SOMASES(intervalo_soma; intervalo_critério1; critério1; ...) — soma valores que atendem a VÁRIOS critérios ao mesmo tempo.",
+      "CONT.SE": "=CONT.SE(intervalo; critério) — conta quantas células de um intervalo atendem a UM critério.",
+      "CONT.SES": "=CONT.SES(intervalo_critério1; critério1; ...) — conta células que atendem a VÁRIOS critérios ao mesmo tempo.",
+      "CONT.VALORES": "=CONT.VALORES(intervalo) — conta quantas células de um intervalo NÃO estão vazias (contam texto e número).",
+      "SEERRO": "=SEERRO(valor; valor_se_erro) — retorna um valor alternativo caso a fórmula testada resulte em erro (ex.: #DIV/0!, #N/D)."
+    },
+    "Recursos": {
+      "Filtro": "Exibe temporariamente só as linhas que atendem a um critério, sem apagar os dados ocultos. Fica na guia Dados.",
+      "Classificação": "Reordena linhas por um ou mais critérios (A-Z, Z-A, valor, cor). Também fica na guia Dados.",
+      "Gráficos": "Representações visuais dos dados (colunas, linhas, pizza etc.), inseridas pela guia Inserir.",
+      "Tabelas": "Transforma um intervalo em uma Tabela do Excel, com filtros automáticos, faixas de cores e referências estruturadas.",
+      "Referência absoluta": "Referência de célula fixada com $ (ex.: $A$1), que não muda quando a fórmula é copiada para outras células.",
+      "Referência relativa": "Referência de célula sem $ (ex.: A1), que se ajusta automaticamente conforme a fórmula é copiada."
+    },
+    "Atalhos": {
+      "F2": "Editar o conteúdo da célula selecionada.",
+      "F4": "Repetir a última ação — e, durante a edição de uma fórmula, alterna entre referência relativa e absoluta ($).",
+      "Alt+=": "Inserir automaticamente a função SOMA para o intervalo detectado.",
+      "Ctrl+1": "Abrir a caixa de diálogo Formatar Células.",
+      "Ctrl+T": "Transformar o intervalo selecionado em uma Tabela do Excel.",
+      "Ctrl+Shift+L": "Ativar/desativar os Filtros automáticos no intervalo selecionado.",
+      "Ctrl+;": "Inserir a data atual na célula.",
+      "Ctrl+Home": "Ir para a célula A1 da planilha.",
+      "Ctrl+End": "Ir para a última célula usada da planilha (canto inferior direito da área com dados)."
+    }
+  },
+  2: {
+    "Regimento": {
+      "Art. 8": "Artigo 8º - A instalação de cursos, programas e atividades previstas nos artigos 5º, 6º e 7º está sujeita à aprovação prévia do CEETEPS e dos órgãos competentes do sistema de ensino.\nParágrafo único - As Unidades ETEC poderão oferecer cursos e programas em regime de:\nI. intercomplementaridade com outras instituições de ensino;\nII. parceria com empresas, entidades públicas ou privadas e empreendimentos familiares.\n\n📌 Pra guardar: nenhum curso/programa entra em funcionamento sem aprovação prévia do CEETEPS + órgão competente do sistema de ensino.",
+      "Art. 24": "Artigo 24 - Para ser designado ao exercício do emprego público em confiança de Diretor de Escola Técnica, o candidato habilitado deverá estar qualificado, constar da lista tríplice, resultante do processo de consulta à comunidade escolar na Unidade de Ensino, e ser indicado pelo Diretor Superintendente do CEETEPS.\n\n📌 Pra guardar: 3 requisitos cumulativos — (1) qualificado, (2) na lista tríplice da consulta à comunidade, (3) indicado pelo Diretor Superintendente.",
+      "Art. 25": "Artigo 25 - O emprego público em confiança de Diretor de Escola Técnica será exercido com mandato de 4 (quatro) anos.\nParágrafo único - O emprego público em confiança de Diretor de Escola Técnica é privativo aos integrantes das carreiras docentes das unidades escolares do CEETEPS, desde que o candidato não tenha sofrido penalidade administrativa nos últimos 4 (quatro) anos.\n\n📌 Pra guardar: mandato = 4 anos. Só docente do CEETEPS pode ser Diretor, e não pode ter sofrido penalidade administrativa nos últimos 4 anos.",
+      "Art. 26": "Artigo 26 - Para a ETEC que venha a ser criada ou integrada ao CEETEPS, será designado um docente para exercer atividades de Diretor, escolhido, preferencialmente, dentre candidatos habilitados e qualificados, conforme previsto no artigo 22, até a realização do próximo processo de consulta à comunidade escolar previsto neste Regimento.\n\n📌 Pra guardar: é a hipótese de ETEC nova/recém-integrada — o Diretor é designado provisoriamente (preferencialmente já qualificado) até acontecer a consulta à comunidade.",
+      "Art. 103": "Artigo 103 - São direitos dos membros do corpo docente:\nI. candidatar-se ou concorrer em eleições para representante em conselhos, comissões, bancas, instituições auxiliares, coordenação e direção de escola técnica, respeitadas as exigências legais;\nII. participar da elaboração do projeto político-pedagógico e do Plano Plurianual de Gestão da escola;\nIII. participar de atividades voltadas à pesquisa, extensão e prestação de serviços à comunidade;\nIV. participar de cursos de capacitação e atualização profissional na área de atuação;\nV. participar do replanejamento da escola;\nVI. reunir-se no espaço escolar, sem prejuízo das atividades letivas, para tratar de assuntos do ensino ou da Instituição;\nVII. ser atendido em diferentes opções de horários de trabalho, respeitados os períodos de funcionamento dos cursos, em consonância com a legislação de atribuição de aulas e os direitos dos alunos;\nVIII. ser ouvido e ter respostas em seus pedidos e reclamações;\nIX. ter asseguradas condições de trabalho na ETEC.\n\n📌 Pra guardar: são 9 incisos de DIREITOS. Não confundir com o art. 104 (deveres) nem com o art. 105 (proibições) do mesmo Regimento — a banca adora misturar os três."
+    },
+    "Guias": {
+      "Página Inicial": "Reúne área de transferência, fonte, parágrafo, desenho e os comandos de Novo Slide e Layout.",
+      "Inserir": "Tabelas, imagens, formas, ícones, gráficos, links, texto (caixa de texto, cabeçalho/rodapé, WordArt), mídia (áudio/vídeo) e Número do Slide.",
+      "Design": "Temas prontos, variantes de cor e a ferramenta Designer, que sugere layouts automaticamente.",
+      "Transições": "Efeitos aplicados na troca de UM slide para o próximo (ex.: dissolver, cortar, empurrar).",
+      "Animações": "Efeitos aplicados a elementos DENTRO de um mesmo slide (texto, imagem, forma), controlando como cada objeto entra, sai ou se move na tela.",
+      "Apresentação de Slides": "Inicia a apresentação (Do Começo / A Partir do Slide Atual) e configura a exibição, incluindo o Modo de Exibição do Apresentador.",
+      "Revisão": "Ortografia, Comentários e ferramentas de acessibilidade.",
+      "Exibir": "Modos de exibição (Normal, Classificação de Slides, Anotações), Régua, Linhas de Grade e o Slide Mestre."
+    },
+    "Estudar": {
+      "Transições": "Ficam na guia Transições — controlam o efeito entre um slide e o slide seguinte.",
+      "Animações": "Ficam na guia Animações — controlam o efeito de elementos dentro do slide (Entrada, Ênfase, Saída, Trajetória).",
+      "Número do Slide": "Inserido pela guia Inserir → Número do Slide (dentro de Cabeçalho e Rodapé) — não fica na guia Design.",
+      "Cabeçalho e Rodapé": "Configurados em Inserir → Cabeçalho e Rodapé: permite incluir data, número do slide e um texto de rodapé fixo.",
+      "Layout": "Define a disposição dos espaços reservados (título, texto, imagem) dentro de um slide; muda-se em Página Inicial → Layout.",
+      "Slide Mestre": "Fica na guia Exibir. É o slide 'modelo' que controla a formatação de todos os slides do mesmo layout de uma vez.",
+      "Temas": "Ficam na guia Design — aplicam de uma vez cores, fontes e efeitos a toda a apresentação."
+    },
+    "Saber onde fica": {
+      "Transição → Guia Transições": "A troca entre slides (dissolver, cortar etc.) é configurada exclusivamente na guia Transições.",
+      "Animação → Guia Animações": "O movimento de um elemento dentro do slide é configurado exclusivamente na guia Animações — pegadinha clássica: não confundir com Transições.",
+      "Número do Slide → Inserir": "Mesmo sendo um dado que aparece em todos os slides, o comando fica em Inserir, não em Design.",
+      "Cabeçalho/Rodapé → Inserir": "Assim como no Word e no Excel, cabeçalho e rodapé ficam na guia Inserir.",
+      "Slide Mestre → Exibir": "O Slide Mestre, apesar de parecer um recurso de 'Design', fica na guia Exibir."
+    },
+    "Atalhos": {
+      "F5": "Iniciar a apresentação de slides a partir do primeiro slide.",
+      "Shift+F5": "Iniciar a apresentação de slides a partir do slide atual.",
+      "Ctrl+M": "Inserir um novo slide.",
+      "Ctrl+D": "Duplicar o slide ou objeto selecionado.",
+      "Ctrl+G": "Agrupar os objetos selecionados.",
+      "Ctrl+Shift+G": "Desagrupar os objetos selecionados."
+    }
+  },
+  3: {
+    "Lei 10.177": {
+      "Princípios": "Artigo 4º - A Administração Pública atuará em obediência aos princípios da legalidade, impessoalidade, moralidade, publicidade, razoabilidade, finalidade, interesse público e motivação dos atos administrativos.\nArtigo 1º - Esta lei regula os atos e procedimentos administrativos da Administração Pública centralizada e descentralizada do Estado de São Paulo, que não tenham disciplina legal específica.\nArtigo 2º - As normas desta lei aplicam-se subsidiariamente aos atos e procedimentos administrativos com disciplina legal específica.\n\n📌 Pra guardar: são 8 princípios no art. 4º (decore a lista completa — não é só o LIMPE da Constituição, aqui entram também razoabilidade, finalidade, interesse público e motivação). A lei só vale quando não há norma específica, e mesmo assim entra de forma subsidiária.",
+      "Prazos": "Alguns prazos centrais da Lei 10.177/98:\nArt. 44 - Prazo para recurso ou pedido de reconsideração: 15 dias, contados da publicação ou notificação do ato.\nArt. 45º/47 - Concessão de efeito suspensivo: autoridade recorrida decide em 5 dias; contrarrazões de outros interessados: 15 dias; parecer do órgão jurídico: 20 dias; reconsideração pela autoridade recorrida: 7 dias; decisão final da autoridade competente para o recurso: 30 dias.\nArt. 50 - Se passarem 120 dias sem decisão em recurso sem efeito suspensivo, o recorrente pode considerá-lo rejeitado na esfera administrativa (90 dias no caso de pedido de reconsideração do art. 42).\nArt. 55 - No procedimento de outorga: autuação em 2 dias; manifestação final do requerente em 7 dias; decisão em despacho motivado em 20 dias.\nArt. 63 - No procedimento sancionatório: defesa do acusado em 15 dias; manifestação sobre documentos em 7 dias.\n\n📌 Pra guardar: os números que mais caem são 15 dias (recurso/reconsideração e defesa no sancionatório), 20 dias (parecer jurídico / decisão de outorga), 30 dias (decisão final do recurso) e 120 dias (prazo para considerar o recurso tacitamente rejeitado).",
+      "Recursos": "Art. 37 - Todo aquele que for afetado por decisão administrativa poderá dela recorrer, em defesa de interesse ou direito.\nArt. 44 - Prazo geral do recurso ou pedido de reconsideração: 15 dias da publicação/notificação.\nArt. 45 - Conhecer-se-á do recurso erroneamente designado, quando de seu conteúdo resultar induvidosa a impugnação do ato.\nArt. 50 - Esgotado o prazo de 120 dias sem decisão (recurso sem efeito suspensivo), o recorrente pode considerá-lo rejeitado.\nArt. 51 - Esgotados os recursos, a decisão final regular não pode ser modificada pela Administração, salvo anulação, revisão, ou quando o ato for revogável por natureza.\n\n📌 Pra guardar: o recurso é sempre um direito de quem foi afetado (art. 37); mesmo com nome errado, se dá pra entender o que a pessoa quer impugnar, o recurso é conhecido (art. 45) — isso é clássico de prova.",
+      "Competência": "Art. 39 - Quando norma legal não dispuser de outro modo, será competente para conhecer do recurso a autoridade imediatamente superior àquela que praticou o ato.\nArt. 40 - Salvo disposição legal em contrário, a instância máxima para o recurso administrativo será:\nI. na Administração centralizada, o Secretário de Estado ou autoridade a ele equiparada, exceto quando o ato tenha sido por ele praticado originariamente;\nII. na Administração descentralizada, o dirigente superior da pessoa jurídica.\n\n📌 Pra guardar: regra geral do recurso = autoridade IMEDIATAMENTE SUPERIOR à que praticou o ato (não pula direto pro topo da hierarquia, salvo previsão legal específica).",
+      "Intimação": "A intimação aparece ao longo do procedimento para dar ciência ao interessado e abrir prazo de manifestação. Exemplos na Lei 10.177/98:\nArt. 55, V - quando os elementos colhidos puderem conduzir ao indeferimento, o requerente será intimado, com prazo de 7 dias, para manifestação final.\nArt. 63, III - o acusado será citado ou intimado, com cópia do ato de instauração, para em 15 dias oferecer defesa e indicar provas.\nArt. 63, V - o acusado será intimado para manifestar-se sobre documentos juntados (7 dias) e para acompanhar produção de provas orais (2 dias de antecedência mínima).\n\n📌 Pra guardar: intimação sempre vem junto de um PRAZO para reação do interessado — a lei não intima só para informar, intima para abrir uma oportunidade de manifestação/defesa.",
+      "Motivação": "Art. 4º inclui a motivação dos atos administrativos entre os princípios gerais.\nArt. 55, VI - terminada a instrução, a autoridade decidirá, em despacho MOTIVADO, nos 20 dias subsequentes.\nArt. 55, IV - a autoridade determinará as providências adequadas à instrução, ouvindo, em caso de dúvida jurídica, o órgão de consultoria jurídica (parte do dever de fundamentar a decisão).\n\n📌 Pra guardar: motivação = a autoridade tem que explicar o porquê da decisão. A lei reforça isso tanto como princípio geral (art. 4º) quanto como exigência concreta no despacho final (art. 55, VI: 'despacho motivado')."
+    },
+    "Conceitos": {
+      "Explorador de Arquivos": "Programa do Windows para navegar, organizar, copiar e mover pastas e arquivos (atalho: Windows+E).",
+      "Área de Trabalho": "Tela principal exibida após o login, onde ficam ícones de atalho, arquivos e a Barra de Tarefas.",
+      "Lixeira": "Local temporário para onde vão os arquivos excluídos, antes de serem removidos definitivamente.",
+      "Painel de Controle": "Painel clássico para configurar hardware, programas, contas de usuário e opções do sistema (interface mais antiga, hoje em parte substituída pelo app Configurações).",
+      "Configurações": "App moderno do Windows (Windows+I) para ajustar sistema, dispositivos, rede, contas, personalização e privacidade.",
+      "Pastas": "Estruturas usadas para organizar arquivos hierarquicamente no sistema de arquivos.",
+      "Arquivos": "Unidades de dados armazenadas no disco (documentos, imagens, programas etc.), cada uma com nome e extensão.",
+      "Extensões": "Sufixo depois do ponto no nome do arquivo (.docx, .xlsx, .pdf, .exe) que indica o tipo de arquivo e qual programa deve abri-lo."
+    },
+    "Atalhos": {
+      "Windows+E": "Abrir o Explorador de Arquivos.",
+      "Windows+D": "Minimizar/restaurar todas as janelas, exibindo a Área de Trabalho.",
+      "Windows+L": "Bloquear a tela do computador.",
+      "Windows+R": "Abrir a caixa de diálogo Executar.",
+      "Windows+I": "Abrir o app Configurações.",
+      "Windows+S": "Abrir a Pesquisa do Windows.",
+      "Windows+Tab": "Abrir a Visão de Tarefas (exibe janelas abertas e áreas de trabalho virtuais).",
+      "Alt+Tab": "Alternar entre as janelas/programas abertos.",
+      "Alt+F4": "Fechar a janela ou o programa ativo.",
+      "Ctrl+Shift+Esc": "Abrir diretamente o Gerenciador de Tarefas.",
+      "Ctrl+Alt+Del": "Abrir a tela de segurança (Gerenciador de Tarefas, bloquear, trocar de usuário, sair).",
+      "F2": "Renomear o arquivo ou pasta selecionada.",
+      "F5": "Atualizar (recarregar) o conteúdo da janela ou página atual.",
+      "Shift+Delete": "Excluir um arquivo permanentemente, sem enviá-lo para a Lixeira."
+    }
+  },
+  4: {
+    "LAI — Artigos": {
+      "Art. 3": "Art. 3º - Os procedimentos previstos nesta Lei destinam-se a assegurar o direito fundamental de acesso à informação e devem ser executados em conformidade com os princípios básicos da administração pública e com as seguintes diretrizes:\nI. observância da publicidade como preceito geral e do sigilo como exceção;\nII. divulgação de informações de interesse público, independentemente de solicitações;\nIII. utilização de meios de comunicação viabilizados pela tecnologia da informação;\nIV. fomento ao desenvolvimento da cultura de transparência na administração pública;\nV. desenvolvimento do controle social da administração pública.\n\n📌 Pra guardar: são 5 diretrizes. A primeira é a mais cobrada — publicidade é a regra, sigilo é a exceção.",
+      "Art. 4": "Art. 4º - Para os efeitos desta Lei, considera-se:\nI. informação: dados, processados ou não, que podem ser utilizados para produção e transmissão de conhecimento, contidos em qualquer meio, suporte ou formato;\nII. documento: unidade de registro de informações, qualquer que seja o suporte ou formato;\nIII. informação sigilosa: aquela submetida temporariamente à restrição de acesso público em razão de sua imprescindibilidade para a segurança da sociedade e do Estado;\nIV. informação pessoal: aquela relacionada à pessoa natural identificada ou identificável;\nV. tratamento da informação: conjunto de ações referentes à produção, recepção, classificação, utilização, acesso, reprodução, transporte, transmissão, distribuição, arquivamento, armazenamento, eliminação, avaliação, destinação ou controle da informação;\nVI. disponibilidade: qualidade da informação que pode ser conhecida e utilizada por indivíduos, equipamentos ou sistemas autorizados;\nVII. autenticidade: qualidade da informação que tenha sido produzida, expedida, recebida ou modificada por determinado indivíduo, equipamento ou sistema;\nVIII. integridade: qualidade da informação não modificada, inclusive quanto à origem, trânsito e destino;\nIX. primariedade: qualidade da informação coletada na fonte, com o máximo de detalhamento possível, sem modificações.\n\n📌 Pra guardar: este é O artigo das definições (incisos VI a IX são exatamente os 4 itens do grupo 'LAI — Princípios' ao lado: disponibilidade, autenticidade, integridade, primariedade).",
+      "Art. 7": "Art. 7º - O acesso à informação de que trata esta Lei compreende, entre outros, os direitos de obter:\nI. orientação sobre os procedimentos para a consecução de acesso, bem como sobre o local onde poderá ser encontrada ou obtida a informação almejada;\nII. informação contida em registros ou documentos, produzidos ou acumulados por seus órgãos ou entidades, recolhidos ou não a arquivos públicos;\nIII. informação produzida ou custodiada por pessoa física ou entidade privada decorrente de qualquer vínculo com seus órgãos ou entidades, mesmo que esse vínculo já tenha cessado;\nIV. informação primária, íntegra, autêntica e atualizada;\nV. informação sobre atividades exercidas pelos órgãos e entidades, inclusive as relativas à sua política, organização e serviços;\nVI. informação pertinente à administração do patrimônio público, utilização de recursos públicos, licitação, contratos administrativos; e\nVII. informação relativa à implementação de programas/projetos, metas e indicadores, e ao resultado de inspeções, auditorias e prestação de contas.\n§4º - A negativa de acesso, quando não fundamentada, sujeita o responsável a medidas disciplinares.\n\n📌 Pra guardar: o inciso IV junta 4 das qualidades do art. 4º (primária, íntegra, autêntica, atualizada) — decore essa combinação, ela é bem cobrada.",
+      "Art. 8": "Art. 8º - É dever dos órgãos e entidades públicas promover, independentemente de requerimentos, a divulgação em local de fácil acesso, no âmbito de suas competências, de informações de interesse coletivo ou geral por eles produzidas ou custodiadas.\n§1º - Deverão constar, no mínimo: registro de competências e estrutura, endereços/telefones/horários; registros de repasses/transferências; registros de despesas; informações de licitações e contratos; dados de programas/ações/projetos/obras; e respostas a perguntas frequentes.\n§2º - É obrigatória a divulgação em sítios oficiais na internet.\n§4º - Municípios com até 10.000 habitantes são dispensados da divulgação obrigatória na internet (mas mantêm a obrigação de divulgar dados de execução orçamentária e financeira em tempo real).\n\n📌 Pra guardar: é a chamada 'transparência ativa' — divulgar SEM que ninguém peça. A exceção dos municípios pequenos (até 10 mil habitantes) é clássica de prova.",
+      "Art. 10": "Art. 10 - Qualquer interessado poderá apresentar pedido de acesso a informações aos órgãos e entidades referidos no art. 1º desta Lei, por qualquer meio legítimo, devendo o pedido conter a identificação do requerente e a especificação da informação requerida.\n§1º - Para acesso a informações de interesse público, a identificação do requerente não pode conter exigências que inviabilizem a solicitação.\n§2º - Os órgãos devem viabilizar pedidos pelos seus sítios oficiais na internet.\n§3º - São vedadas quaisquer exigências relativas aos motivos determinantes da solicitação de informações de interesse público.\n\n📌 Pra guardar: pedido = identificação do requerente + especificação da informação — só isso. Não pode exigir justificar 'por que' quer a informação (§3º), e a identificação não pode ser um obstáculo (§1º).",
+      "Art. 11": "Art. 11 - O órgão ou entidade pública deverá autorizar ou conceder o acesso imediato à informação disponível.\n§1º - Não sendo possível o acesso imediato, o órgão deverá, em prazo não superior a 20 (vinte) dias: I. comunicar data/local/modo da consulta; II. indicar as razões da recusa; ou III. comunicar que não possui a informação, indicando o órgão que a detém.\n§2º - O prazo do §1º pode ser prorrogado por mais 10 (dez) dias, mediante justificativa expressa.\n§4º - Quando negado o acesso por sigilo, o requerente deve ser informado sobre a possibilidade de recurso, prazos e autoridade competente.\n\n📌 Pra guardar: a regra é acesso IMEDIATO. Se não der, o prazo é 20 dias, prorrogável por mais 10 (total até 30 dias) — é o número mais cobrado da LAI.",
+      "Art. 21": "Art. 21 - Não poderá ser negado acesso à informação necessária à tutela judicial ou administrativa de direitos fundamentais.\nParágrafo único - As informações ou documentos que versem sobre condutas que impliquem violação dos direitos humanos praticada por agentes públicos ou a mando de autoridades públicas não poderão ser objeto de restrição de acesso.\n\n📌 Pra guardar: são as duas hipóteses em que o sigilo NUNCA se aplica — informação necessária à tutela de direitos fundamentais, e informação sobre violação de direitos humanos por agente público."
+    },
+    "LAI — Princípios": {
+      "Publicidade": "Do art. 3º, I: a publicidade é o preceito GERAL, o sigilo é a EXCEÇÃO. É a diretriz mais citada da LAI — inverte a lógica antiga em que o sigilo era o padrão.",
+      "Sigilo": "É a exceção (art. 3º, I). Informação sigilosa (art. 4º, III) é aquela submetida TEMPORARIAMENTE à restrição de acesso, por ser imprescindível à segurança da sociedade e do Estado. Classificações: ultrassecreta (25 anos), secreta (15 anos), reservada (5 anos) — art. 24.",
+      "Primariedade": "Art. 4º, IX: qualidade da informação coletada na fonte, com o máximo de detalhamento possível, sem modificações. É a informação 'crua', direto da origem.",
+      "Autenticidade": "Art. 4º, VII: qualidade da informação que tenha sido produzida, expedida, recebida ou modificada por determinado indivíduo, equipamento ou sistema — ou seja, dá para confirmar quem gerou/alterou a informação.",
+      "Integridade": "Art. 4º, VIII: qualidade da informação não modificada, inclusive quanto à origem, trânsito e destino — a informação chega intacta, sem alteração no caminho.",
+      "Disponibilidade": "Art. 4º, VI: qualidade da informação que pode ser conhecida e utilizada por indivíduos, equipamentos ou sistemas autorizados — está acessível para quem tem direito a ela.",
+      "Prazos": "Os prazos centrais da LAI: acesso imediato é a regra; se não for possível, 20 dias (prorrogáveis por mais 10) para responder (art. 11); recurso contra negativa: 10 dias a contar da ciência, decidido pela autoridade hierarquicamente superior em 5 dias (art. 15); classificação de sigilo: ultrassecreta 25 anos, secreta 15 anos, reservada 5 anos (art. 24)."
+    },
+    "Conceitos": {
+      "DNS": "Domain Name System — traduz nomes de domínio (ex.: google.com) em endereços IP, que é o que os computadores realmente usam para se localizar na rede.",
+      "NAT": "Network Address Translation — permite que vários dispositivos de uma rede local compartilhem um único endereço IP público para acessar a internet.",
+      "LAN": "Local Area Network — rede local, restrita a uma área pequena (uma casa, um escritório, uma escola).",
+      "WAN": "Wide Area Network — rede de longa distância, que interliga LANs em cidades, países ou continentes diferentes (a internet é a maior WAN que existe).",
+      "VPN": "Virtual Private Network — cria uma conexão criptografada entre o dispositivo do usuário e uma rede remota, como se o usuário estivesse fisicamente conectado àquela rede, protegendo os dados em trânsito.",
+      "HTTP": "HyperText Transfer Protocol — protocolo usado para transferir páginas e dados na web, sem criptografia.",
+      "HTTPS": "HTTP Secure — versão do HTTP com criptografia (SSL/TLS), protegendo os dados trocados entre o navegador e o servidor.",
+      "FTP": "File Transfer Protocol — protocolo usado para transferir arquivos entre computadores em uma rede.",
+      "Computação em Nuvem": "Modelo de uso de servidores, armazenamento e serviços de computação disponibilizados pela internet, sem precisar de infraestrutura própria (ex.: Google Drive, OneDrive, AWS)."
+    }
+  }
+};
+
+/* ============ STATE (session only, no persistence) ============ */
+const state = {}; // key "d{dayIdx}-g{groupIdx}-i{itemIdx}" -> bool ; "d{dayIdx}-q" -> bool
+let activeDay = 0;
+let activeTab = 'cronograma';
+
+function itemKey(d,g,i){ return `d${d}-g${g}-i${i}`; }
+function questKey(d){ return `d${d}-q`; }
+
+function dayTotals(d){
+  const day = DAYS[d];
+  let total = 0, done = 0;
+  day.groups.forEach((g,gi)=>{
+    g.items.forEach((_,ii)=>{
+      total++; if(state[itemKey(d,gi,ii)]) done++;
+    });
+  });
+  if(day.questoes){ total++; if(state[questKey(d)]) done++; }
+  return {total, done};
+}
+
+function globalTotals(){
+  let total=0, done=0;
+  DAYS.forEach((_,d)=>{ const t = dayTotals(d); total+=t.total; done+=t.done; });
+  return {total, done};
+}
+
+/* ============ RENDER: RAIL ============ */
+function renderRail(){
+  const rail = document.getElementById('rail-container');
+  rail.innerHTML = '';
+  DAYS.forEach((day, d)=>{
+    const t = dayTotals(d);
+    const pct = t.total ? Math.round((t.done/t.total)*100) : 0;
+    const node = document.createElement('div');
+    node.className = 'day-node' + (d===activeDay ? ' active':'') + (pct===100 ? ' done':'');
+    node.innerHTML = `
+      <span class="dot"></span>
+      <span class="meta">
+        <span class="date">${day.date}</span><br>
+        <span class="ttl">${day.title}</span>
+      </span>
+      <span class="pctring">${pct}%</span>
+    `;
+    node.addEventListener('click', ()=>{ activeDay = d; renderAll(); window.scrollTo({top:0, behavior:'smooth'}); });
+    rail.appendChild(node);
+  });
+}
+
+/* ============ RENDER: DAY CONTENT ============ */
+function renderDay(){
+  const day = DAYS[activeDay];
+  const t = dayTotals(activeDay);
+  const pct = t.total ? Math.round((t.done/t.total)*100) : 0;
+  const wrap = document.getElementById('day-content');
+
+  let blocksHtml = '';
+  const blockOrder = [];
+  day.groups.forEach(g=>{ if(!blockOrder.includes(g.block)) blockOrder.push(g.block); });
+
+  blockOrder.forEach(blockName=>{
+    const groupsInBlock = day.groups.map((g,gi)=>({...g, gi})).filter(g=>g.block===blockName);
+    let groupsHtml = '';
+    groupsInBlock.forEach(g=>{
+      const groupContent = (CONTENTS[activeDay] && CONTENTS[activeDay][g.heading]) || null;
+      if(groupContent){
+        const rowsHtml = g.items.map((item,ii)=>{
+          const key = itemKey(activeDay, g.gi, ii);
+          const checked = state[key] ? 'checked' : '';
+          const detail = groupContent[item];
+          const openId = `detail-${activeDay}-${g.gi}-${ii}`;
+          return `<div class="item-row" data-open-id="${openId}">
+            <div class="item-row-head">
+              <label class="chk-inline">
+                <input type="checkbox" data-key="${key}" ${checked}>
+                <span class="box"></span>
+              </label>
+              <span class="lbl">${item}</span>
+              ${detail ? `<button type="button" class="expand-btn" data-toggle="${openId}">ver conteúdo<span class="chevron">▾</span></button>` : ''}
+            </div>
+            ${detail ? `<div class="detail">${detail}</div>` : ''}
+          </div>`;
+        }).join('');
+        groupsHtml += `<div class="group"><h4>${g.heading}</h4><div class="item-list">${rowsHtml}</div></div>`;
+      } else {
+        const chkHtml = g.items.map((item,ii)=>{
+          const key = itemKey(activeDay, g.gi, ii);
+          const checked = state[key] ? 'checked' : '';
+          return `<label class="chk">
+            <input type="checkbox" data-key="${key}" ${checked}>
+            <span class="box"></span>
+            <span class="txt">${item}</span>
+          </label>`;
+        }).join('');
+        groupsHtml += `<div class="group"><h4>${g.heading}</h4><div class="chk-grid">${chkHtml}</div></div>`;
+      }
+    });
+    blocksHtml += `<div class="section-block">
+      <div class="sb-head"><span class="ico">▣</span><h3>${blockName}</h3></div>
+      ${groupsHtml}
+    </div>`;
+  });
+
+  let questHtml = '';
+  if(day.questoes){
+    const key = questKey(activeDay);
+    const checked = state[key] ? 'checked' : '';
+    questHtml = `<div class="quest-item">
+      <span class="txt">📝 Resolver ${day.questoes} questões</span>
+      <label class="chk"><input type="checkbox" data-key="${key}" ${checked}><span class="box"></span></label>
+    </div>`;
+  }
+
+  let specialHtml = '';
+  if(day.special){ specialHtml = `<div class="quest-item"><span class="txt">🎯 ${day.special}</span></div>`; }
+
+  let noteHtml = '';
+  if(day.note){ noteHtml = `<div class="note-box"><b>Atenção —</b> ${day.note}</div>`; }
+
+  wrap.innerHTML = `
+    <div class="day-header">
+      <div class="tag"><span class="line"></span>${day.date} · DIA ${activeDay+1} DE ${DAYS.length}</div>
+      <h2>${day.title}</h2>
+      <div class="day-progress-row">
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <span style="font-family:var(--mono); font-size:12px; color:var(--accent); min-width:40px;">${pct}%</span>
+      </div>
+    </div>
+    ${blocksHtml}
+    ${questHtml}
+    ${specialHtml}
+    ${noteHtml}
+  `;
+
+  wrap.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', (e)=>{
+      state[e.target.dataset.key] = e.target.checked;
+      renderAll();
+    });
+  });
+
+  wrap.querySelectorAll('.item-row').forEach(row=>{
+    const key = row.querySelector('input[type=checkbox]')?.dataset.key;
+    if(key && state[key]) row.classList.add('checked');
+  });
+
+  wrap.querySelectorAll('.expand-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      btn.closest('.item-row').classList.toggle('open');
+    });
+  });
+}
+
+/* ============ RENDER: PRIORITIES ============ */
+function renderPriorities(){
+  const list = document.getElementById('priority-list');
+  list.innerHTML = PRIORITIES.map((name, i)=>{
+    const rank = i+1;
+    const widthPct = Math.max(20, 100 - i*6);
+    return `<div class="priority-item ${rank<=3?'top':''}">
+      <span class="rank">${String(rank).padStart(2,'0')}</span>
+      <span class="name">${name}</span>
+      <span class="bar"><span style="width:${widthPct}%"></span></span>
+    </div>`;
+  }).join('');
+}
+
+/* ============ RENDER: TRAPS ============ */
+function renderTraps(){
+  const grid = document.getElementById('trap-grid');
+  grid.innerHTML = TRAPS.map(([term, correct])=>`
+    <div class="trap-card">
+      <div class="wrong">${term}</div>
+      <div class="arrow">▼ vai em</div>
+      <div class="right">${correct}</div>
+    </div>
+  `).join('');
+}
+
+/* ============ RENDER: GLOBAL PROGRESS ============ */
+function renderGlobal(){
+  const g = globalTotals();
+  const pct = g.total ? Math.round((g.done/g.total)*100) : 0;
+  document.getElementById('global-fill').style.width = pct+'%';
+  document.getElementById('global-pct').textContent = pct+'%';
+}
+
+/* ============ COUNTDOWN ============ */
+function renderCountdown(){
+  const exam = new Date(2026, 6, 12, 0, 0, 0); // 12 July 2026
+  const now = new Date();
+  let diff = exam - now;
+  if(diff < 0) diff = 0;
+  const days = Math.floor(diff/(1000*60*60*24));
+  const hours = Math.floor((diff/(1000*60*60))%24);
+  const mins = Math.floor((diff/(1000*60))%60);
+  document.getElementById('cd-days').textContent = String(days);
+  document.getElementById('cd-hours').textContent = String(hours).padStart(2,'0');
+  document.getElementById('cd-min').textContent = String(mins).padStart(2,'0');
+}
+
+/* ============ TABS ============ */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b===btn));
+    document.getElementById('view-cronograma').classList.toggle('hidden', activeTab!=='cronograma');
+    document.getElementById('view-prioridades').classList.toggle('hidden', activeTab!=='prioridades');
+    document.getElementById('view-pegadinhas').classList.toggle('hidden', activeTab!=='pegadinhas');
+  });
+});
+
+/* ============ INIT ============ */
+function renderAll(){
+  renderRail();
+  renderDay();
+  renderGlobal();
+}
+renderAll();
+renderPriorities();
+renderTraps();
+renderCountdown();
+setInterval(renderCountdown, 30000);
+</script>
+</body>
+</html>
